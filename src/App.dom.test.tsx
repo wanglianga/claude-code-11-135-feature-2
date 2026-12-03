@@ -88,6 +88,14 @@ function clickButton(text: string): void {
   });
 }
 
+/** 用原生 value setter 赋值，确保 React 受控输入的 onChange 在 jsdom 中触发。 */
+function setInputValue(input: HTMLInputElement, value: string): void {
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
+  if (setter) setter.call(input, value);
+  else input.value = value;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 async function renderApp(): Promise<void> {
   await act(async () => {
     root!.render(createElement(App));
@@ -167,5 +175,54 @@ describe('App DOM 交互（默认回绕程序）', () => {
     expect(document.body.textContent).toContain('70000');
     // 当前已装载程序仍是回绕程序（身份徽标），失败装载没有改变执行态
     expect(document.querySelector('.identity-name')?.textContent).toContain('回绕检查');
+  });
+
+  it('定时中断：配置周期2/入口4并启用，单步可见进入处理例程、待处理位与连续次数', async () => {
+    await renderApp();
+    const presetSelect = document.querySelector<HTMLSelectElement>('select[aria-label="选择内置程序"]')!;
+    await act(async () => {
+      presetSelect.value = 'interrupt-timer';
+      presetSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await flush(40);
+
+    const periodInput = document.querySelector<HTMLInputElement>('input[aria-label="定时中断周期"]')!;
+    const handlerInput = document.querySelector<HTMLInputElement>('input[aria-label="处理例程入口下标"]')!;
+    expect(periodInput).toBeTruthy();
+    expect(handlerInput).toBeTruthy();
+    await act(async () => {
+      setInputValue(periodInput, '2');
+      setInputValue(handlerInput, '4');
+    });
+    clickButton('启用定时中断并重置');
+    await flush(40);
+    // 面板标识协议 B 与上限
+    expect(document.body.textContent).toContain('协议 B');
+    expect(document.body.textContent).toContain('当前模式');
+
+    // 前两条主程序普通指令：第 2 条后到期，第 3 个单步进入处理例程
+    clickButton('单步');
+    await flush(20);
+    clickButton('单步');
+    await flush(20);
+    expect(document.body.textContent).toContain('有（1 个标志位）');
+    clickButton('单步');
+    await flush(20);
+    expect(document.body.textContent).toContain('处理例程');
+    // 进入时处理例程 R0–R3 全零
+    expect(Array.from(document.querySelectorAll('.reg-hex')).map((el) => el.textContent)).toEqual([
+      '0000',
+      '0000',
+      '0000',
+      '0000',
+    ]);
+    // 连续处理次数显示 1 / 2
+    expect(document.body.textContent).toContain('1 / 2');
+
+    // 切到“执行日志”页签，确认进入边界事件被渲染为 INT-ENTER
+    clickButton('执行日志');
+    await flush(20);
+    expect(document.body.textContent).toContain('INT-ENTER');
+    expect(document.body.textContent).toContain('进入定时中断处理例程');
   });
 });

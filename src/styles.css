@@ -783,3 +783,95 @@ kbd {
   .save-item-actions { justify-content: flex-end; }
   .step-counter { border-left: none; padding-left: 0; }
 }
+
+/* ---------------- 定时中断面板 ---------------- */
+
+.interrupt-card {
+  margin: 14px 16px 0;
+  border-color: rgba(188, 140, 255, 0.28);
+}
+.interrupt-card.is-enabled { border-color: rgba(188, 140, 255, 0.55); box-shadow: 0 0 0 1px rgba(188, 140, 255, 0.12); }
+.interrupt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.interrupt-head h2 { display: flex; flex-direction: column; gap: 2px; }
+.interrupt-protocol {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--purple);
+  background: rgba(188, 140, 255, 0.12);
+  border: 1px solid rgba(188, 140, 255, 0.35);
+  border-radius: 7px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+.interrupt-body { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 14px; padding: 0 14px 14px; }
+.interrupt-config {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.interrupt-config .field { flex-direction: column; align-items: stretch; gap: 4px; white-space: normal; }
+.int-input { width: 100%; }
+.interrupt-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.interrupt-config-error {
+  font-size: 12px;
+  color: var(--red-bright);
+  background: rgba(248, 81, 73, 0.1);
+  border: 1px solid rgba(248, 81, 73, 0.35);
+  border-radius: 8px;
+  padding: 6px 9px;
+  line-height: 1.5;
+}
+.interrupt-runtime {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-content: start;
+}
+.int-mode, .int-stat {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.int-mode-label, .int-stat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.04em; }
+.int-mode b, .int-stat b { font-size: 14px; font-family: var(--mono); color: var(--text); }
+.int-stat em { font-style: normal; font-size: 11px; color: var(--faint); line-height: 1.5; }
+.int-mode-handler { border-color: rgba(188, 140, 255, 0.55); background: rgba(188, 140, 255, 0.08); }
+.int-mode-handler b { color: var(--purple); }
+.int-mode-off b { color: var(--faint); }
+.int-stat.is-pending { border-color: rgba(210, 153, 34, 0.55); background: rgba(210, 153, 34, 0.08); }
+.int-stat.is-pending b { color: var(--amber-bright); }
+.int-stat.is-capped { border-color: rgba(248, 81, 73, 0.5); background: rgba(248, 81, 73, 0.07); }
+.int-stat.is-capped b { color: var(--red-bright); }
+.int-progress { height: 5px; border-radius: 3px; background: var(--panel-3); overflow: hidden; margin-top: 4px; }
+.int-progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.15s ease-out; }
+.int-saved { grid-column: 1 / -1; }
+.int-saved-regs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.int-saved-reg { font-family: var(--mono); font-size: 12px; color: var(--text-dim); background: var(--panel-3); border: 1px solid var(--border-strong); border-radius: 6px; padding: 2px 7px; }
+.int-saved-reg code { color: var(--accent-bright); }
+.int-saved-regs em { flex-basis: 100%; }
+
+/* 中断进入/返回/错误事件的日志徽标 */
+.trace-op-enter { background: rgba(188, 140, 255, 0.2); color: var(--purple); }
+.trace-op-return { background: rgba(70, 224, 200, 0.18); color: var(--accent-2); }
+.trace-op-interr { background: rgba(248, 81, 73, 0.22); color: var(--red-bright); }
+.trace-interrupt-enter { border-left: 3px solid var(--purple); padding-left: 8px; }
+.trace-interrupt-return { border-left: 3px solid var(--accent-2); padding-left: 8px; }
+.trace-interrupt-error { border-left: 3px solid var(--red); padding-left: 8px; background: rgba(248, 81, 73, 0.06); }
+
+@media (max-width: 1080px) {
+  .interrupt-body { grid-template-columns: 1fr; }
+  .interrupt-runtime { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .interrupt-card { margin: 10px 10px 0; }
+}
+.trace-op-iret { background: rgba(70, 224, 200, 0.18); color: var(--accent-2); }

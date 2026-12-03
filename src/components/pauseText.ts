@@ -1,4 +1,5 @@
 import { DebugState, LoadedProgram } from '../vm/types';
+import { interruptErrorDetail, interruptErrorTitle } from '../vm/interrupt';
 
 export type PauseTone = 'idle' | 'run' | 'pause' | 'ok' | 'err';
 
@@ -35,6 +36,14 @@ export function describePause(debug: DebugState, program: LoadedProgram | null):
         detail: `PC 保持在 HALT 指令（下标 ${r?.pc ?? '?'}，源码第 ${r?.line ?? '?'} 行），寄存器与内存保留最终值。点击“重置”回到装载初态。`,
       };
     case 'error':
+      // 定时中断明确错误（主程序 IRET / 处理例程 HALT / 处理例程取指越界）与普通取指错误分开呈现
+      if (r?.kind === 'interrupt' && r.interruptKind) {
+        return {
+          tone: 'err',
+          title: interruptErrorTitle(r.interruptKind),
+          detail: `${interruptErrorDetail(r.interruptKind)}（出错 PC=${r.pc ?? '?'}${r.line ? `，源码第 ${r.line} 行` : ''}）。这不是正常主程序完成，请修改程序后重新装载。`,
+        };
+      }
       return {
         tone: 'err',
         title: '取指错误 · 已暂停',

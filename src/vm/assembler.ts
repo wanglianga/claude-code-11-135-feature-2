@@ -24,6 +24,7 @@ const OPCODES: ReadonlySet<string> = new Set<OpCode>([
   'STORE',
   'JNZ',
   'HALT',
+  'IRET',
 ]);
 
 const LABEL_RE = /^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$/;
@@ -123,7 +124,7 @@ export function assemble(source: string, name = '未命名程序'): AssembleResu
     if (!OPCODES.has(op)) {
       addError(
         lineNo,
-        `未知指令 "${opRaw}"；本虚拟机只支持 MOV、ADD、LOAD、STORE、JNZ、HALT。`,
+        `未知指令 "${opRaw}"；本虚拟机只支持 MOV、ADD、LOAD、STORE、JNZ、HALT、IRET。`,
         'UNKNOWN_OPCODE',
         opColumn,
       );
@@ -279,6 +280,15 @@ export function assemble(source: string, name = '未命名程序'): AssembleResu
           break;
         }
         pushInstruction({ line: lineNo, raw: body, op, operands: { regs: [] }, text: 'HALT' });
+        break;
+      }
+
+      case 'IRET': {
+        if (args.length !== 0) {
+          addError(lineNo, `IRET 不接受操作数（得到 ${args.length} 个）；它只负责从定时中断处理例程原子返回主程序。`, 'BAD_OPERAND_COUNT');
+          break;
+        }
+        pushInstruction({ line: lineNo, raw: body, op, operands: { regs: [] }, text: 'IRET' });
         break;
       }
     }

@@ -16,6 +16,7 @@
 import {
   ChangeSet,
   DecodedOp,
+  InterruptRuntime,
   LoadedProgram,
   MachineState,
   RegIndex,
@@ -26,7 +27,21 @@ import {
 } from './types';
 import { hex4, regName } from './util';
 
-export function createInitialMachine(): MachineState {
+/** 中断关闭时的安全初值（enabled=false 时其余字段不参与执行）。 */
+export function createDisabledInterrupt(): InterruptRuntime {
+  return {
+    enabled: false,
+    period: 1,
+    handlerPc: 0,
+    tickCount: 0,
+    pending: false,
+    mode: 'main',
+    savedMain: null,
+    consecutive: 0,
+  };
+}
+
+export function createInitialMachine(interrupt: InterruptRuntime = createDisabledInterrupt()): MachineState {
   return {
     regs: [0, 0, 0, 0],
     mem: new Array<number>(256).fill(0),
@@ -34,6 +49,8 @@ export function createInitialMachine(): MachineState {
     steps: 0,
     halted: false,
     fetchError: null,
+    interrupt,
+    interruptError: null,
   };
 }
 
@@ -120,6 +137,15 @@ export function decodeInstruction(ins: SourceInstruction, program?: LoadedProgra
         text: ins.text,
         explain: `HALT：程序停止。机器进入停止态，PC 保持在本条 HALT 指令的下标 ${pc}（不会变成 ${pc + 1}）；寄存器与内存保留最终值。`,
       };
+    case 'IRET':
+      return {
+        kind: 'IRET',
+        line,
+        pc,
+        text: ins.text,
+        explain:
+          'IRET：定时中断处理例程的返回指令。它会原子地恢复进入处理例程时保存的主程序 R0–R3 与返回 PC（被打断主程序指令正常提交后的 PC），共享数据内存不回滚；只有处理例程可以执行 IRET，在主程序中执行 IRET 会进入明确中断错误暂停。',
+      };
   }
 }
 
@@ -167,6 +193,10 @@ export function applyDecoded(machine: MachineState, op: DecodedOp): { machine: M
       halted = true;
       pcTo = pcFrom; // PC 保持在 HALT 指令
       break;
+    case 'IRET':
+      // 正常定时中断步进由 interrupt.ts 在调用本核心前拦截 IRET 并做原子现场恢复；
+      // 这里仅保证 switch 穷尽与无中断紧凑路径（基准等）不崩溃：按普通指令 PC+1。
+      break;
   }
 
   const next: MachineState = {
@@ -176,6 +206,9 @@ export function applyDecoded(machine: MachineState, op: DecodedOp): { machine: M
     steps: machine.steps + 1,
     halted,
     fetchError: null,
+    // 中断运行时与错误态由调用方（interrupt.ts）在提交后再改写；普通路径原样透传
+    interrupt: machine.interrupt,
+    interruptError: machine.interruptError,
   };
 
   return { machine: next, changes: { regs: regChanges, mem: memChanges, pcFrom, pcTo } };

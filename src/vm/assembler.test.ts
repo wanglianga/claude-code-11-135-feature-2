@@ -147,3 +147,21 @@ describe('assembler - 装载前错误定位', () => {
     expect(parseRegToken('R4')).toBeNull();
   });
 });
+
+describe('assembler - IRET 定时中断返回指令', () => {
+  it('IRET 无操作数可正常汇编，下标/文本正确', () => {
+    const r = assemble('MOV R0, 1\nIRET\n');
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.program.instructions.map((i) => i.op)).toEqual(['MOV', 'IRET']);
+    expect(r.program.instructions[1].text).toBe('IRET');
+  });
+
+  it('小写 iret 兼容，带操作数被拒绝', () => {
+    const ok = assemble('iret\n');
+    expect(ok.ok).toBe(true);
+    const bad = assemble('IRET R0\n');
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.errors[0].code).toBe('BAD_OPERAND_COUNT');
+  });
+});

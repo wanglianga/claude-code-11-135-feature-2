@@ -67,7 +67,7 @@ export function compileBlocks(program: LoadedProgram): CompiledProgram {
       const target = program.labels[ins.operands.label]?.pc;
       if (target !== undefined) markLeader(target, `JNZ ${ins.operands.label} 的跳转目标`);
     }
-    if (ins.op === 'JNZ' || ins.op === 'HALT') {
+    if (ins.op === 'JNZ' || ins.op === 'HALT' || ins.op === 'IRET') {
       markLeader(ins.index + 1, `${ins.op} 之后的顺序下一条`);
     }
   }

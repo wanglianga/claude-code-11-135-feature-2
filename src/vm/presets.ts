@@ -119,10 +119,57 @@ export const ERROR_DEMO_PRESET: Preset = {
   ].join('\n'),
 };
 
+/** 题目指定的定时中断样例：周期 2、处理例程入口 PC=4、内存 9 初值 0。 */
+export const INTERRUPT_TIMER_PRESET: Preset = {
+  id: 'interrupt-timer',
+  name: '定时中断（周期2 · 共享内存9）',
+  tag: '定时中断',
+  description:
+    '主程序 MOV R0,1 / STORE 8,R0 / LOAD R1,9 / HALT；处理例程（入口 PC=4）把内存 9 加 1 后 IRET。在中断面板填入周期 2、入口 4 并启用：首次 IRET 返回时普通指令恰为 6 条且仍有待处理位；协议 B 立即补投一次把内存 9 增到 2，主 LOAD 在第 11 条普通指令读得 R1=2；不会连续第三次进入。',
+  source: [
+    '; 题目定时中断样例：周期 2，处理例程入口 PC=4，内存 9 初值 0',
+    '; ---- 主程序（PC 0..3）----',
+    'MOV R0, 1',
+    'STORE 8, R0',
+    'LOAD R1, 9',
+    'HALT',
+    '; ---- 处理例程（PC 4..8，必须以 IRET 结束）----',
+    'LOAD R2, 9',
+    'MOV R3, 1',
+    'ADD R2, R3',
+    'STORE 9, R2',
+    'IRET',
+    '',
+  ].join('\n'),
+};
+
+/** 现场保存/恢复与“多次到期折叠为一位”的观察样例。 */
+export const INTERRUPT_SAVE_RESTORE_PRESET: Preset = {
+  id: 'interrupt-save-restore',
+  name: '中断现场保存（R0改100 · 到期折叠）',
+  tag: '定时中断',
+  description:
+    '处理例程把 R0 改成 100 并写入内存 9 后 IRET；周期 1 使处理例程每条普通指令都到期，但多个到期只折叠为一个待处理布尔位。IRET 返回后主 R0 恢复为主程序自己的值，而共享内存 9 保留 100 不回滚；连续进入两次后必须先让主程序推进一条普通指令。',
+  source: [
+    '; 现场保存/恢复样例：周期 1，处理例程入口 PC=3',
+    '; ---- 主程序（PC 0..2）----',
+    'MOV R0, 7',
+    'STORE 8, R0',
+    'HALT',
+    '; ---- 处理例程（PC 3..5）----',
+    'MOV R0, 100',
+    'STORE 9, R0',
+    'IRET',
+    '',
+  ].join('\n'),
+};
+
 export const PRESETS: Preset[] = [
   WRAP_PRESET,
   HOT_LOOP_PRESET,
   SUM_LOAD_PRESET,
+  INTERRUPT_TIMER_PRESET,
+  INTERRUPT_SAVE_RESTORE_PRESET,
   FALL_OFF_PRESET,
   ERROR_DEMO_PRESET,
 ];

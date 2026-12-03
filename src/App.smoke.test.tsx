@@ -22,6 +22,8 @@ describe('App 组装冒烟', () => {
     expect(html).toContain('断点');
     expect(html).toContain('IndexedDB');
     expect(html).toContain('解码 vs 块编译');
+    expect(html).toContain('定时中断');
+    expect(html).toContain('协议 B');
     expect(html).toContain('回绕检查（65535+1）');
     expect(html).toContain('热循环基准（计数+累加+写内存）');
     // 默认装载的程序身份徽标

@@ -9,6 +9,7 @@ import { BreakpointPanel } from './components/BreakpointPanel';
 import { SavePanel } from './components/SavePanel';
 import { BenchmarkPanel } from './components/BenchmarkPanel';
 import { HelpCard } from './components/HelpCard';
+import { InterruptPanel } from './components/InterruptPanel';
 import { describePause } from './components/pauseText';
 import { PRESETS } from './vm/presets';
 import type { SavedSessionRecord } from './vm/storage';
@@ -208,6 +209,8 @@ export function App() {
           <span>/ {s.program?.instructions.length ?? 0} 条指令</span>
         </div>
       </div>
+
+      <InterruptPanel studio={studio} />
 
       <main className="main-grid">
         <section className="col-left">

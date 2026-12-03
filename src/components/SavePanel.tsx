@@ -19,7 +19,7 @@ const DEBUG_LABEL: Record<string, string> = {
   running: '运行中(快照)',
   paused: '暂停',
   halted: 'HALT 停止',
-  error: '取指错误',
+  error: '错误暂停',
 };
 
 /** IndexedDB 存档：保存程序身份 + 完整机器态；列表支持恢复/删除。 */

@@ -68,4 +68,74 @@ describe('IndexedDB 存档与恢复（程序身份 + 完整机器态）', () => 
     await st.refreshSaves();
     expect(st.snap.saves.find((s) => s.id === rec!.id)).toBeUndefined();
   });
+
+  it('旧版存档（无中断字段）恢复时安全回退为中断关闭，不影响机器态其余字段', async () => {
+    const st = new Studio();
+    st.loadSource(WRAP_CHECK_SOURCE);
+    st.stepOnce();
+    const rec = await st.saveCurrent('legacy');
+    expect(rec).not.toBeNull();
+    // 模拟升级前的存档记录：删除中断相关字段
+    const legacy = { ...rec } as Record<string, unknown>;
+    delete legacy.interruptPeriod;
+    delete legacy.interruptHandler;
+    delete legacy.interruptHandlerPc;
+    const legacyMachine = { ...(rec!.machine as unknown as Record<string, unknown>) };
+    delete legacyMachine.interrupt;
+    delete legacyMachine.interruptError;
+    legacy.machine = legacyMachine;
+    const { putSession } = await import('./storage');
+    await putSession(legacy as never);
+
+    const st2 = new Studio();
+    const restored = await st2.restoreSession(rec!.id);
+    expect(restored).not.toBeNull();
+    expect(st2.snap.machine.interrupt.enabled).toBe(false);
+    expect(st2.snap.machine.interruptError).toBeNull();
+    // 旧字段完整保留
+    expect(st2.snap.machine.regs).toEqual([65535, 0, 0, 0]);
+    expect(st2.snap.machine.pc).toBe(1);
+  });
+
+  it('处理态存档恢复：保存的主现场与连续次数还原，主态/处理态寄存器不串用', async () => {
+    const st = new Studio();
+    const src = [
+      'MOV R0, 1',
+      'STORE 8, R0',
+      'LOAD R1, 9',
+      'HALT',
+      'LOAD R2, 9',
+      'MOV R3, 1',
+      'ADD R2, R3',
+      'STORE 9, R2',
+      'IRET',
+      '',
+    ].join('\n');
+    st.loadSource(src, 'int-save');
+    st.applyInterruptConfigWith(2, 4);
+    // 3 个边界：MOV、STORE（到期）、进入处理例程
+    st.stepOnce();
+    st.stepOnce();
+    st.stepOnce();
+    expect(st.snap.machine.interrupt.mode).toBe('handler');
+    expect(st.snap.machine.regs).toEqual([0, 0, 0, 0]);
+    expect(st.snap.machine.interrupt.savedMain?.regs).toEqual([1, 0, 0, 0]);
+    const rec = await st.saveCurrent('处理态现场');
+
+    const st2 = new Studio();
+    const restored = await st2.restoreSession(rec!.id);
+    expect(restored).not.toBeNull();
+    const rt = st2.snap.machine.interrupt;
+    expect(rt.enabled).toBe(true);
+    expect(rt.mode).toBe('handler');
+    expect(rt.consecutive).toBe(1);
+    expect(rt.savedMain?.regs).toEqual([1, 0, 0, 0]);
+    expect(rt.savedMain?.pc).toBe(2);
+    // 当前可见寄存器是处理例程的全零现场，不是主寄存器
+    expect(st2.snap.machine.regs).toEqual([0, 0, 0, 0]);
+    // 恢复后可以继续单步跑完处理例程并 IRET 返回
+    for (let i = 0; i < 5; i++) st2.stepOnce();
+    expect(st2.snap.machine.interrupt.mode).toBe('main');
+    expect(st2.snap.machine.regs[0]).toBe(1); // 主 R0 恢复
+  });
 });
